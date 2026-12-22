@@ -1,0 +1,40 @@
+{
+  "MODALITY_ORDER": ["stage", "treatment", "somatic", "prs", "metburden", "text"],
+  "MODALITY_COLORS": {
+    "stage": "#8C8C8C",
+    "treatment": "#E8B72E",
+    "somatic": "#60BD68",
+    "prs": "#B276B2",
+    "metburden": "#1F77B4",
+    "text": "#D62728"
+  },
+  "MODALITY_DISPLAY": {
+    "stage": "Stage",
+    "treatment": "Treatment",
+    "somatic": "Somatic",
+    "prs": "PRS",
+    "metburden": "Met. Burden",
+    "text": "Text"
+  },
+  "MODEL_COLORS": {
+    "text": "#D62728",
+    "base": "#4A4A4A",
+    "published": "#1F77B4",
+    "published+text": "#9467BD"
+  },
+  "SELECTED_CANCER_TYPES": {
+    "BREAST": "Breast",
+    "LEUKEMIA": "Leukemia",
+    "LUNG": "Lung",
+    "BOWEL": "Bowel",
+    "BRAIN": "Brain",
+    "SKIN": "Skin",
+    "PANCREAS": "Pancreas",
+    "LYMPHOMA": "Lymphoma",
+    "CUP": "CUP"
+  },
+  "CLUSTER_COLORS": [
+    "#1F77B4", "#FF7F0E", "#2CA02C", "#D62728",
+    "#9467BD", "#8C564B", "#E377C2", "#7F7F7F"
+  ]
+}

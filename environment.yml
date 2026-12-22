@@ -1,0 +1,46 @@
+name: clinical_notes_project
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # Keep Python on a version with prebuilt GPU packages.
+  - python=3.12
+
+  # Pin the CUDA runtime version and explicitly request the GPU build of PyTorch.
+  # conda-forge ships the CUDA runtime libraries itself (no nvidia channel needed).
+  # The host still needs a compatible NVIDIA driver. When solving on a node
+  # without a GPU (e.g. a login node), set CONDA_OVERRIDE_CUDA=12.9.
+  - cuda-version=12.9
+  - pytorch-gpu
+  # flash-attn is intentionally omitted: it is only needed by
+  # pipelines/preprocessing/generate_clinical_embeddings.py (FlashAttention-2), and
+  # its builds force the newest CUDA/glibc stack. Install it separately in an
+  # embedding-generation env if regenerating embeddings.
+
+  # Clinical embedding pipeline dependencies.
+  - numpy
+  - transformers
+  - tqdm
+  - zstandard
+  - ninja
+  - packaging
+
+  - pandas
+  - ipykernel
+  - matplotlib
+  - seaborn
+  - scikit-learn
+  - scikit-survival
+  - joblib
+  - lifelines
+  - statsmodels
+  - tslearn
+  - matplotlib-venn
+  - polars
+  - pyarrow
+  - r-devtools
+  - r-data.table
+  - xgboost
+  - orjson
+  - ijson
+  - pytest
