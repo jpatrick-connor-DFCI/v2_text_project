@@ -9,9 +9,9 @@ against the `vte` scheme's out-of-fold full-cohort text risk score for the
 same event. Patients with a VTE code on or before the anchor are already out
 of the `vte` scheme's endpoints (generate_embedding_prediction_datasets.py).
 
-Each run is one (anchor, lab window, event, horizon):
+Each run is one (anchor, event, horizon), with labs from the 30 days before
+the anchor:
 - anchor: treatment (primary) or sequencing;
-- lab window: 30 days (primary) or 90 days, the builder's `--lab-window-days`;
 - event: `vte` (curated acute PE/DVT ICD-10, primary) or `vte_phecode`
   (PE/DVT phecodes, sensitivity);
 - horizon: full follow-up (`horizon_days` null), or 180 days, Khorana's
@@ -22,7 +22,7 @@ Models, contrasts and statuses are those of published_scores.py: `published`
 (Khorana points, unfitted), `text`, and `published+text` (cross-fitted), on
 one shared set of comparable pairs blocked by the text model's outer fold.
 Bootstrap CIs are computed for the primary runs only (treatment anchor,
-30-day window, `vte`, both horizons).
+`vte`, both horizons).
 
 Writes to FIGURE_DATA_DIR the published_scores.py tables, each with `event`
 and `horizon_days` columns after `lab_window_days`:
@@ -53,7 +53,7 @@ from figures.prep.within_cancer import _READ_ERRORS
 from shared.published_scores import default_catalog
 
 ANCHORS_TO_RUN = ("treatment", "sequencing")
-LAB_WINDOWS_TO_RUN = (30, 90)
+LAB_WINDOWS_TO_RUN = (30,)
 EVENTS_TO_RUN = ("vte", "vte_phecode")
 HORIZONS_TO_RUN = (None, 180)
 PRIMARY_EVENT = "vte"

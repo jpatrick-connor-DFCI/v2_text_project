@@ -173,8 +173,7 @@ python -m pipelines.training.run_feature_comp_task --scheme death_met --event de
   elsewhere, it fits its own copy.
   `--overwrite` forces a fit. Changes to source paths, sizes or file timestamps can invalidate caches.
 - New covariate builds write Parquet copies beside the compressed CSVs. Training falls back to
-  CSV whenever the copy is missing or stale. The default pipeline builds both anchors together
-  and reuses harmonized labs for the 30- and 90-day windows.
+  CSV whenever the copy is missing or stale. A covariate rebuild builds both anchors together.
 - Reserve space under `V2_DATA_PATH/time-to-event_analysis/embedding_cache/` for one uncompressed
   original-index array, plus a temporary replacement during refresh. This cache contains clinical
   data and inherits the project's storage and retention requirements. Readers map it read-only.

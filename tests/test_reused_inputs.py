@@ -101,3 +101,14 @@ def test_somatic_features_from_another_report_date_stop_the_stage(tmp_path, monk
     _reused_inputs(tmp_path, monkeypatch, "2019-12-20T00:00:00.000000")
     with pytest.raises(SystemExit, match="not dated on their sequencing anchor"):
         check_inputs.main()
+
+
+def test_only_the_30_day_lab_window_is_read_or_built():
+    import run_pipeline
+    from figures.prep import khorana_vte, published_scores
+
+    assert not [path for _label, path in check_inputs.required_inputs() if "__lab" in path]
+    assert {task[1] for task in published_scores._tasks(0)} == {30}
+    assert {task[1] for task in khorana_vte._tasks(0)} == {30}
+    stage = next(stage for stage in run_pipeline.STAGES if stage.name == "published_scores")
+    assert not [command for command in stage.steps if "--lab-window-days" in command]

@@ -52,4 +52,4 @@ def test_bootstrap_only_in_primary_runs():
     tasks = kv._tasks(100)
     boot = {t[:4] for t in tasks if t[4]}
     assert boot == {("treatment", 30, "vte", None), ("treatment", 30, "vte", 180)}
-    assert len(tasks) == 16
+    assert len(tasks) == 8

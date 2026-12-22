@@ -6,8 +6,8 @@
 # (notes only); every row is labelled with its evaluated patients and deaths,
 # and rows with fewer than PS_MIN_PATIENTS are left out of the figures (the
 # report table keeps them, flagged by `in_figure`). Only the primary run (treatment
-# anchor, 30-day lab window) is plotted; the sequencing-anchor and 90-day-
-# window runs are sensitivity results left in the report tables only.
+# anchor, 30-day lab window) is plotted; the sequencing-anchor run is a
+# sensitivity result left in the report tables only.
 suppressPackageStartupMessages({ library(ggplot2); library(patchwork); library(dplyr) })
 source("/data/gusev/USERS/jpconnor/code/v2_text_project/R/figure_utils.R")
 source(file.path(REPO_ROOT, "R", "within_cancer_utils.R"))
@@ -157,7 +157,7 @@ published_scores_caption <- function(cindex, cohort) {
       } else ""
     ),
     sprintf("Score rows shown: %d.", nrow(rows)),
-    "Results for the sequencing-anchor and 90-day lab-window sensitivity runs are in the accompanying tables only.",
+    "Results for the sequencing-anchor sensitivity run are in the accompanying tables only.",
     sep = "\n\n"
   )
 }

@@ -76,7 +76,7 @@ NEEDED_ANALYTES = [
     "INR",
 ]
 
-LAB_WINDOWS_DAYS = (30, 90)
+LAB_WINDOWS_DAYS = (30,)
 
 
 def _section(title: str) -> None:

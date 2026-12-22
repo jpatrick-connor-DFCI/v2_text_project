@@ -28,7 +28,6 @@ from dataclasses import dataclass, field
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 ANCHOR_LIST = ("treatment", "sequencing")
-LAB_WINDOWS = (30, 90)
 
 
 def py(module: str, *args: str) -> list[str]:
@@ -67,8 +66,7 @@ STAGES: list[Stage] = [
     Stage("published_scores", "OPTIONAL: rebuild the published prognostic scores and note-documented performance status", [
         py("pipelines.preprocessing.audit_published_score_inputs", "--anchor", "treatment"),
         py("pipelines.preprocessing.extract_note_scores", "--anchor", *ANCHOR_LIST),
-        *[py("pipelines.preprocessing.build_published_scores", "--anchor", a, "--lab-window-days", *map(str, LAB_WINDOWS))
-          for a in ANCHOR_LIST],
+        *[py("pipelines.preprocessing.build_published_scores", "--anchor", a) for a in ANCHOR_LIST],
     ], kind="optional"),
     Stage("embeddings", "OPTIONAL: rebuild the note embeddings instead of reusing the legacy store", [
         py("pipelines.preprocessing.text_preprocessing_and_tokenization"),

@@ -24,8 +24,6 @@ from shared.feature_tables import read_features
 
 ANCHOR_FEATURES = ("cancer_type_df.csv.gz", "cancer_stage_df.csv.gz", "complete_somatic_data_df.csv.gz",
                    "categorical_treatment_data_by_line.csv.gz", "met_burden_df.csv.gz")
-LAB_WINDOWS = (30, 90)
-DEFAULT_LAB_WINDOW = 30
 REPORT_DT = "REPORT_DT"
 
 REBUILD_HINT = ("To build the missing inputs, set V2_INPUT_DATA_PATH to a folder of your own and run "
@@ -47,10 +45,8 @@ def required_inputs() -> list[tuple[str, str]]:
                   for name in ANCHOR_FEATURES]
         items.append((f"note-documented scores ({anchor})",
                       os.path.join(FEATURE_PATH, f"published_scores_note_df{suffix}.csv.gz")))
-        for window in LAB_WINDOWS:
-            lab = "" if window == DEFAULT_LAB_WINDOW else f"__lab{window}d"
-            items.append((f"published scores ({anchor}, {window}-day labs)",
-                          os.path.join(FEATURE_PATH, f"published_scores_df{suffix}{lab}.csv.gz")))
+        items.append((f"published scores ({anchor})",
+                      os.path.join(FEATURE_PATH, f"published_scores_df{suffix}.csv.gz")))
     items += [
         ("note-embedding metadata", os.path.join(NOTES_PATH, NOTES_META_FILE)),
         ("note-embedding array", os.path.join(NOTES_PATH, NOTES_ARRAY_FILE)),

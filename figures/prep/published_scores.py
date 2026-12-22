@@ -15,16 +15,13 @@ evaluates up to two score sources separately:
   before the anchor), within the same eligible population. Only scores in
   `NOTE_SCORES` have this source (not the `_noecog` variants, which nobody
   documents). IMDC/MSKCC are documented as a risk group (0/1/2), so the
-  `variant` is `documented`. The note score
-  does not depend on the lab window, so it is evaluated once per anchor,
-  under the 30-day lab-window key.
+  `variant` is `documented`.
 
 Performance status is also evaluated alone, as two note-only scores from
 `PERFORMANCE_STATUS_SCORES` (`ecog_only`: documented ECOG; `kps_only`:
 documented KPS on its 10-100 scale, direction -1). They have only the
 `regex` source (variant `documented`), every cohort patient is eligible,
-and like the other note scores they run once per anchor under the 30-day
-lab-window key.
+and they run once per anchor.
 
 Each source is evaluated on its own cohort. Within one (score, source) there
 are three models on one shared set of comparable pairs (`blocks = text_fold`,
@@ -39,10 +36,11 @@ as in figure3_combined):
   from figure3_combined, with `text_z` the text score z-scored within its
   own outer fold via `_standardize_within_folds(frame, modalities=("text",))`.
 
-The 30-day-window, treatment-anchor run is primary; the 90-day-window and
-sequencing-anchor runs are sensitivity analyses (same code, different
-`published_scores_df{...}.csv.gz` input, driven by build_published_scores.py's
-`--anchor`/`--lab-window-days`).
+Labs come from the 30 days before the anchor, the only window run
+(`lab_window_days` is 30 in every output row). The treatment-anchor run is
+primary; the sequencing-anchor run is a sensitivity analysis (same code,
+different `published_scores_df{...}.csv.gz` input, driven by
+build_published_scores.py's `--anchor`).
 
 Writes to FIGURE_DATA_DIR:
 Every output carries a `source` column next to `score`.
@@ -118,7 +116,7 @@ from schemes import embedding_file, full_cohort_risk_dir
 from shared.published_scores import PublishedScore, default_catalog
 
 ANCHORS_TO_RUN = ("treatment", "sequencing")
-LAB_WINDOWS_TO_RUN = (30, 90)
+LAB_WINDOWS_TO_RUN = (30,)
 PRIMARY_ANCHOR = "treatment"
 PRIMARY_LAB_WINDOW = 30
 
