@@ -19,6 +19,7 @@ library(data.table)
 
 # ── paths ────────────────────────────────────────────────────────────────────
 source("/data/gusev/USERS/jpconnor/code/v2_text_project/R/config.R")
+require_own_inputs("generate_phecode_descriptions", CODE_PATH)
 dir.create(CODE_PATH, showWarnings = FALSE, recursive = TRUE)
 
 # ── helpers ──────────────────────────────────────────────────────────────────

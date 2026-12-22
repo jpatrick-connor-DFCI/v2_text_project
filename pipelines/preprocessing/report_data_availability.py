@@ -19,7 +19,7 @@ import os
 
 import polars as pl
 
-from config import FEATURE_PATH, SURV_PATH
+from config import COHORT_PATH, FEATURE_PATH, SURV_PATH
 from pipelines.preprocessing.data_availability import (
     MODALITY_ORDER,
     availability_matrix,
@@ -30,7 +30,7 @@ from pipelines.preprocessing.data_availability import (
 
 
 def main() -> None:
-    cohort_df = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"), columns=["DFCI_MRN"])
+    cohort_df = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"), columns=["DFCI_MRN"])
     cohort_mrns = set(cohort_df.get_column("DFCI_MRN"))
 
     cancer_type_fp = os.path.join(FEATURE_PATH, "cancer_type_df.csv.gz")

@@ -15,7 +15,7 @@ import polars as pl
 import zstandard as zstd
 from tqdm.auto import tqdm
 
-from config import DATA_PATH as _DATA_PATH_STR, SURV_PATH
+from config import DATA_PATH as _DATA_PATH_STR, COHORT_PATH
 from pipelines.preprocessing import profile_sources as ps
 
 # Paths and constants
@@ -127,7 +127,7 @@ def ensure_output_dirs() -> None:
 
 def load_cohort_mrns() -> set[int]:
     """Load cohort MRNs into a set for fast membership checks."""
-    cohort_df = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"), columns=["DFCI_MRN"])
+    cohort_df = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"), columns=["DFCI_MRN"])
     return set(
         cohort_df.select(pl.col("DFCI_MRN").cast(pl.Int64, strict=False))
         .drop_nulls()

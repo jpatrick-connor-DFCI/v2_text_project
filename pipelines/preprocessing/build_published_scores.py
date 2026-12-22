@@ -7,7 +7,7 @@ Command line: `--anchor {treatment,sequencing} --lab-window-days 30`.
 
 Inputs
 ------
-- `SURV_PATH/cohort_df.parquet`: anchor date (`anchors.date_col`), age
+- `COHORT_PATH/cohort_df.parquet`: anchor date (`anchors.date_col`), age
   (`anchors.age_col`), `GENDER`.
 - `met_burden_df{suffix}.csv.gz` (`generate_all_non_text_covariates._feature_path`):
   `N_MET_SITES` for RMH's site-count item and IPI's extranodal-site proxy.
@@ -86,7 +86,7 @@ import os
 import polars as pl
 
 from anchors import ANCHORS, DEFAULT_ANCHOR, age_col, anchor_suffix, date_col
-from config import FEATURE_PATH, GLEASON_TIMELINE_PATH, SURV_PATH
+from config import COHORT_PATH, FEATURE_PATH, GLEASON_TIMELINE_PATH, require_own_inputs
 try:
     from data.schema import assert_schema
 except ModuleNotFoundError:
@@ -143,7 +143,7 @@ COVERAGE_SCHEMA = {
 }
 
 def _load_cohort_df() -> pl.DataFrame:
-    return pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"))
+    return pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"))
 
 
 def _load_met_burden(anchor: str) -> pl.DataFrame:
@@ -571,6 +571,7 @@ def main() -> None:
     parser.add_argument("--lab-window-days", type=int, nargs="+", default=[DEFAULT_LAB_WINDOW_DAYS])
     args = parser.parse_args()
     anchor = args.anchor
+    require_own_inputs("build_published_scores", FEATURE_PATH)
     os.makedirs(FEATURE_PATH, exist_ok=True)
 
     cohort_df = _load_cohort_df()

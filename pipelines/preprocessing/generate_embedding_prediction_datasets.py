@@ -28,7 +28,7 @@ from shared.embedding_store import mapped_embeddings
 from tqdm import tqdm
 
 from anchors import DEFAULT_ANCHOR, anchor_suffix, date_col, ensure_anchor, note_time_col
-from config import CODE_PATH, NOTES_PATH, PROCESSED_DATA_PATH, SURV_PATH
+from config import CODE_PATH, COHORT_PATH, NOTES_PATH, PROCESSED_DATA_PATH, SURV_PATH
 from shared.icd10 import normalize_icd10_undotted, to_icd10_level_3, to_icd10_level_4
 from shared.vte import ACUTE, classify_vte_icd, is_vte_phecode
 from survival import generate_survival_embedding_df, map_incident_time_to_event
@@ -195,7 +195,7 @@ def _load_shared_inputs(anchor: str = DEFAULT_ANCHOR) -> tuple[pl.DataFrame, pl.
     `START_DT` relative to the anchor's date column rather than trusting the
     treatment-anchor-locked value baked in by extract_ICD_times.py."""
     ensure_anchor(anchor)
-    base_cohort_df = pl.read_parquet(os.path.join(SURV_PATH, 'cohort_df.parquet')).select(BASE_INPUT_COLS)
+    base_cohort_df = pl.read_parquet(os.path.join(COHORT_PATH, 'cohort_df.parquet')).select(BASE_INPUT_COLS)
 
     eligible_col = f'eligible_{anchor}'
     base_cohort_df = base_cohort_df.filter(pl.col(eligible_col))
@@ -205,7 +205,7 @@ def _load_shared_inputs(anchor: str = DEFAULT_ANCHOR) -> tuple[pl.DataFrame, pl.
     anchor_dates = base_cohort_df.select(
         "DFCI_MRN", _to_datetime(pl.col(anchor_date_col), base_cohort_df.schema[anchor_date_col]).alias("_anchor")
     )
-    diagnoses = pl.read_parquet(os.path.join(SURV_PATH, 'timestamped_icd_info.parquet'),
+    diagnoses = pl.read_parquet(os.path.join(COHORT_PATH, 'timestamped_icd_info.parquet'),
                                 columns=["DFCI_MRN", "START_DT", "DIAGNOSIS_ICD10_CD"])
     split_ehr_icd_subset = (
         diagnoses.join(anchor_dates, on="DFCI_MRN", maintain_order="left", validate="m:1")
@@ -565,7 +565,7 @@ def main() -> None:
     print(f"  Level-3 ICD codes (>=1% prevalence): {len(icd3_codes)}")
 
     pl.DataFrame({'ICD10_LEVEL_3_CD': sorted(icd3_codes)}).write_csv(
-        os.path.join(CODE_PATH, 'allowed_icd3_post_codes.csv')
+        os.path.join(SURV_PATH, 'allowed_icd3_post_codes.csv')
     )
 
     cohort_df = base_cohort_df.clone()
@@ -598,7 +598,7 @@ def main() -> None:
     print(f"  Level-4 ICD codes (>=1% prevalence): {len(icd4_codes)}")
 
     pl.DataFrame({'ICD10_LEVEL_4_CD': sorted(icd4_codes)}).write_csv(
-        os.path.join(CODE_PATH, 'allowed_icd4_post_codes.csv')
+        os.path.join(SURV_PATH, 'allowed_icd4_post_codes.csv')
     )
 
     cohort_df = base_cohort_df.clone()
@@ -665,7 +665,7 @@ def main() -> None:
     print(f"  Phecode codes (>=1% prevalence): {len(phecode_codes)}")
 
     pl.DataFrame({'PHECODE': sorted(phecode_codes)}).write_csv(
-        os.path.join(CODE_PATH, 'allowed_phecode_post_codes.csv')
+        os.path.join(SURV_PATH, 'allowed_phecode_post_codes.csv')
     )
 
     cohort_df = base_cohort_df.clone()

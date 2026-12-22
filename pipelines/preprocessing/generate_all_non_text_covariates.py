@@ -19,7 +19,7 @@ import os
 import polars as pl
 
 from anchors import ANCHORS, DEFAULT_ANCHOR, anchor_suffix, date_col
-from config import FEATURE_PATH, MED_CLASSES_FILE, PRS_MATRIX_FILE, PROFILE_PATH, SURV_PATH
+from config import COHORT_PATH, FEATURE_PATH, MED_CLASSES_FILE, PRS_MATRIX_FILE, PROFILE_PATH, require_own_inputs
 try:
     from data.schema import assert_schema
 except ModuleNotFoundError:
@@ -31,7 +31,7 @@ from shared.stages import normalize_stage
 
 
 def _load_cohort_df() -> pl.DataFrame:
-    return pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"))
+    return pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"))
 
 
 def build_cancer_type_df(cohort_df: pl.DataFrame) -> pl.DataFrame:
@@ -296,7 +296,7 @@ def build_met_burden_df(cohort_df: pl.DataFrame, anchor: str = DEFAULT_ANCHOR) -
     anchor_date_col = date_col(anchor)
 
     icd_long = pl.read_parquet(
-        os.path.join(SURV_PATH, "timestamped_icd_info.parquet"),
+        os.path.join(COHORT_PATH, "timestamped_icd_info.parquet"),
         columns=["DFCI_MRN", "START_DT", "DIAGNOSIS_ICD10_CD"],
     ).filter(pl.col("DFCI_MRN").is_in(cohort_mrns))
 
@@ -346,6 +346,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--anchor", choices=sorted(ANCHORS), nargs="+", default=[DEFAULT_ANCHOR])
     args = parser.parse_args()
+    require_own_inputs("generate_all_non_text_covariates", FEATURE_PATH)
     os.makedirs(FEATURE_PATH, exist_ok=True)
 
     cohort_df = _load_cohort_df()

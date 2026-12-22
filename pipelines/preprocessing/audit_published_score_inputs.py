@@ -46,7 +46,7 @@ import os
 import polars as pl
 
 from anchors import DEFAULT_ANCHOR, anchor_suffix, date_col, ensure_anchor
-from config import FEATURE_PATH, GLEASON_TIMELINE_PATH, SURV_PATH
+from config import COHORT_PATH, FEATURE_PATH, GLEASON_TIMELINE_PATH, require_own_inputs
 from pipelines.preprocessing import profile_sources as ps
 from shared.lab_harmonizer import ANALYTE_TEST_CODES
 
@@ -87,7 +87,7 @@ def _section(title: str) -> None:
 
 def _load_cohort_df(anchor: str) -> pl.DataFrame:
     return pl.read_parquet(
-        os.path.join(SURV_PATH, "cohort_df.parquet"),
+        os.path.join(COHORT_PATH, "cohort_df.parquet"),
         columns=["DFCI_MRN", date_col(anchor)],
     )
 
@@ -371,6 +371,7 @@ def main() -> None:
     parser.add_argument("--anchor", default=DEFAULT_ANCHOR, choices=["treatment", "sequencing"])
     args = parser.parse_args()
     anchor = ensure_anchor(args.anchor)
+    require_own_inputs("audit_published_score_inputs", FEATURE_PATH)
 
     cohort_df = _load_cohort_df(anchor)
     print(f"Cohort: {cohort_df.height} patients, anchor={anchor}")

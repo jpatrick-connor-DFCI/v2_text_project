@@ -35,7 +35,7 @@ import polars as pl
 from sksurv.metrics import concordance_index_censored
 from sklearn.linear_model import LogisticRegression
 
-from config import CODE_PATH, RESULTS_PATH, SURV_PATH
+from config import CODE_PATH, COHORT_PATH, RESULTS_PATH, SURV_PATH
 from figures.io import save_figure_data
 from pipelines.training.slurm_array_utils import filter_event_rows
 from schemes import full_cohort_event_dir, full_cohort_risk_dir, list_trained_events, load_embedding_prediction_df
@@ -112,7 +112,7 @@ def _load_icd_descriptions() -> dict[str, str]:
     making it the primary authority for exactly the codes in these figures. This
     also covers newer codes such as R05.1 that older third-party catalogs miss.
     """
-    path = os.path.join(SURV_PATH, "timestamped_icd_info.parquet")
+    path = os.path.join(COHORT_PATH, "timestamped_icd_info.parquet")
     if not os.path.exists(path):
         print(f"  [ICD labels] {path} not found — package lookup only")
         return {}

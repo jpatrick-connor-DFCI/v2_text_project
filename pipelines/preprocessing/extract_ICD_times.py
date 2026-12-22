@@ -4,7 +4,7 @@ import os
 
 import polars as pl
 
-from config import SURV_PATH
+from config import COHORT_PATH, require_own_inputs
 try:
     from data.schema import assert_schema
 except ModuleNotFoundError:
@@ -13,7 +13,8 @@ from pipelines.preprocessing import profile_sources as ps
 
 
 def main() -> None:
-    cohort_df = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"))
+    require_own_inputs("extract_ICD_times", COHORT_PATH)
+    cohort_df = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"))
     cohort_mrns = cohort_df.get_column("DFCI_MRN").unique().to_list()
 
     df_long = ps.load_and_explode_icd(cohort_mrns)
@@ -44,7 +45,7 @@ def main() -> None:
         key_col=None,
     )
 
-    split_ehr_icd_subset.write_parquet(os.path.join(SURV_PATH, 'timestamped_icd_info.parquet'))
+    split_ehr_icd_subset.write_parquet(os.path.join(COHORT_PATH, 'timestamped_icd_info.parquet'))
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ import os
 
 import polars as pl
 
-from config import FEATURE_PATH, SURV_PATH
+from config import FEATURE_PATH, COHORT_PATH
 from figures.io import save_figure_data
 from pipelines.preprocessing.data_availability import modality_mrn_sets
 from schemes import list_trained_events
@@ -107,7 +107,7 @@ def _endpoint_counts() -> pl.DataFrame:
 
 
 def main() -> None:
-    eligible_df = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"),
+    eligible_df = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"),
                                   columns=["DFCI_MRN"])
     cancer_type_df = pl.read_csv(os.path.join(FEATURE_PATH, "cancer_type_df.csv.gz"))
 

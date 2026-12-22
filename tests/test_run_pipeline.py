@@ -29,9 +29,15 @@ def test_every_step_targets_an_existing_module_or_script():
 def test_stages_run_in_pipeline_order_whatever_order_they_are_named_in():
     picked = rp.select_stages(["figures", "cohort", "datasets"], None, None, False)
     assert [s.name for s in picked] == ["cohort", "datasets", "figures"]
-    ranged = rp.select_stages([], "cohort", "datasets", False)
-    assert [s.name for s in ranged] == ["cohort", "code_lookups", "covariates", "datasets"]   # optional left out
-    assert "embeddings" in [s.name for s in rp.select_stages([], "cohort", "datasets", True)]
+    ranged = rp.select_stages([], "cohort", "manifests", False)
+    assert [s.name for s in ranged] == ["datasets", "manifests"]   # rebuilds of reused inputs left out
+    assert [s.name for s in rp.select_stages([], "cohort", "datasets", True)] == [
+        "cohort", "code_lookups", "covariates", "published_scores", "embeddings", "datasets"]
+
+
+def test_datasets_checks_the_reused_inputs_first():
+    datasets = next(s for s in rp.STAGES if s.name == "datasets")
+    assert datasets.steps[0][2] == "pipelines.preprocessing.check_inputs"
 
 
 def test_models_come_after_their_inputs():

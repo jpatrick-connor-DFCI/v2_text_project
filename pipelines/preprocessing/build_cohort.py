@@ -15,8 +15,8 @@ unchanged from before this anchor split — only new sequencing-anchor columns
 are additive.
 
 Writes:
-  - SURV_PATH/cohort_df.parquet
-  - SURV_PATH/cohort_attrition.json
+  - COHORT_PATH/cohort_df.parquet
+  - COHORT_PATH/cohort_attrition.json
 """
 
 import json
@@ -24,7 +24,7 @@ import os
 
 import polars as pl
 
-from config import SURV_PATH
+from config import COHORT_PATH, require_own_inputs
 try:
     from data.schema import assert_schema
 except ModuleNotFoundError:
@@ -116,7 +116,8 @@ def _patient_status() -> pl.DataFrame:
 
 
 def main() -> None:
-    os.makedirs(SURV_PATH, exist_ok=True)
+    require_own_inputs("build_cohort", COHORT_PATH)
+    os.makedirs(COHORT_PATH, exist_ok=True)
     attrition: dict[str, int] = {}
 
     first_treatment_df = _first_treatment_dates()
@@ -263,10 +264,10 @@ def main() -> None:
         unique_key=True,
     )
 
-    out_path = os.path.join(SURV_PATH, "cohort_df.parquet")
+    out_path = os.path.join(COHORT_PATH, "cohort_df.parquet")
     cohort_out.write_parquet(out_path)
 
-    attrition_path = os.path.join(SURV_PATH, "cohort_attrition.json")
+    attrition_path = os.path.join(COHORT_PATH, "cohort_attrition.json")
     with open(attrition_path, "w") as f:
         f.write(json.dumps(attrition, indent=2))
 

@@ -21,6 +21,7 @@ library(arrow)
 
 # ── paths ────────────────────────────────────────────────────────────────────
 source("/data/gusev/USERS/jpconnor/code/v2_text_project/R/config.R")
+require_own_inputs("generate_icd10_to_phecode_mapping", CODE_PATH)
 dir.create(CODE_PATH, showWarnings = FALSE, recursive = TRUE)
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -51,7 +52,7 @@ normalize_phecode <- function(codes) {
 
 # ── 1. Load unique ICD-10 codes from dataset ────────────────────────────────
 cat("Loading ICD data …\n")
-icd_file <- file.path(SURV_PATH, "timestamped_icd_info.parquet")
+icd_file <- file.path(COHORT_PATH, "timestamped_icd_info.parquet")
 icd_dt <- as.data.table(read_parquet(icd_file, col_select = "DIAGNOSIS_ICD10_CD"))
 raw_codes <- unique(na.omit(icd_dt$DIAGNOSIS_ICD10_CD))
 cat(sprintf("  %d unique raw ICD-10 codes in dataset\n", length(raw_codes)))

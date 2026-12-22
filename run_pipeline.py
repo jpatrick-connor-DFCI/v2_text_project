@@ -11,8 +11,10 @@ from the repo root with ``PYTHONPATH`` set, so each can also be run by hand. A s
 first failing step. Slurm stages only *submit* jobs: wait for the queue to drain (and re-run the
 launcher, which skips finished endpoints) before starting the next stage.
 
-Outputs go to ``config.DATA_PATH`` and ``config.FIGURE_ROOT``; nothing is written to the
-``clinical_text_embedding_project`` data directory.
+Outputs go to ``config.DATA_PATH`` and ``config.FIGURE_ROOT``. The cohort, diagnosis codes,
+phecode lookups, covariates, published-score tables and note embeddings are read from the
+``clinical_text_embedding_project`` data directory, which is never written to; the optional stages
+rebuild them in a folder of your own (``V2_INPUT_DATA_PATH``).
 """
 
 from __future__ import annotations
@@ -51,22 +53,30 @@ def _figure_data_stage() -> Stage:
 
 
 STAGES: list[Stage] = [
-    Stage("cohort", "cohort and time-stamped diagnosis codes from the raw PROFILE tables", [
+    # The first five stages rebuild inputs that are otherwise reused from the v1 data folder.
+    Stage("cohort", "OPTIONAL: rebuild the cohort and time-stamped diagnosis codes from the raw PROFILE tables", [
         py("pipelines.preprocessing.build_cohort"),
         py("pipelines.preprocessing.extract_ICD_times"),
-    ]),
-    Stage("code_lookups", "ICD-10 -> phecode mapping and phecode descriptions (R; needs the Phecode package)", [
+    ], kind="optional"),
+    Stage("code_lookups", "OPTIONAL: rebuild the ICD-10 -> phecode mapping and phecode descriptions (R; needs the Phecode package)", [
         ["Rscript", "pipelines/preprocessing/generate_icd10_to_phecode_mapping.R"],
         ["Rscript", "pipelines/preprocessing/generate_phecode_descriptions.R"],
-    ]),
-    Stage("covariates", "stage, treatment, somatic, PRS, metastatic burden, labs - once per time zero",
-          [py("pipelines.preprocessing.generate_all_non_text_covariates", "--anchor", *ANCHOR_LIST)]),
+    ], kind="optional"),
+    Stage("covariates", "OPTIONAL: rebuild stage, treatment, somatic, PRS and metastatic burden for both time zeros",
+          [py("pipelines.preprocessing.generate_all_non_text_covariates", "--anchor", *ANCHOR_LIST)], kind="optional"),
+    Stage("published_scores", "OPTIONAL: rebuild the published prognostic scores and note-documented performance status", [
+        py("pipelines.preprocessing.audit_published_score_inputs", "--anchor", "treatment"),
+        py("pipelines.preprocessing.extract_note_scores", "--anchor", *ANCHOR_LIST),
+        *[py("pipelines.preprocessing.build_published_scores", "--anchor", a, "--lab-window-days", *map(str, LAB_WINDOWS))
+          for a in ANCHOR_LIST],
+    ], kind="optional"),
     Stage("embeddings", "OPTIONAL: rebuild the note embeddings instead of reusing the legacy store", [
         py("pipelines.preprocessing.text_preprocessing_and_tokenization"),
         py("pipelines.preprocessing.generate_clinical_embeddings"),      # GPU
         py("pipelines.preprocessing.knit_embeddings"),
     ], kind="optional"),
-    Stage("datasets", "data-availability report and the endpoint datasets (at-risk rule applied here)", [
+    Stage("datasets", "check the reused inputs, then build the endpoint datasets (at-risk rule applied here)", [
+        py("pipelines.preprocessing.check_inputs"),
         py("pipelines.preprocessing.report_data_availability"),
         *[py("pipelines.preprocessing.generate_embedding_prediction_datasets", "--anchor", a) for a in ANCHOR_LIST],
     ]),
@@ -85,12 +95,6 @@ STAGES: list[Stage] = [
           ]),
     Stage("trajectories", "landmark mortality-risk trajectories, months 0-60 (Figure 4)",
           [py("pipelines.trajectories.generate_mortality_trajectories")]),
-    Stage("published_scores", "published prognostic scores and note-documented performance status (Figure 2e)", [
-        py("pipelines.preprocessing.audit_published_score_inputs", "--anchor", "treatment"),
-        py("pipelines.preprocessing.extract_note_scores", "--anchor", *ANCHOR_LIST),
-        *[py("pipelines.preprocessing.build_published_scores", "--anchor", a, "--lab-window-days", *map(str, LAB_WINDOWS))
-          for a in ANCHOR_LIST],
-    ]),
     Stage("transformer_prepare", "SUBMIT note-transformer inputs (shared note store + one bundle per endpoint)", [
         py("pipelines.note_transformer.full_cohort_plan", "manifest"),
         ["bash", "slurm/launch_note_transformer_prepare.sh"],

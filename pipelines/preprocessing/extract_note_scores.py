@@ -71,7 +71,7 @@ from dataclasses import dataclass, replace
 import polars as pl
 
 from anchors import ANCHORS, DEFAULT_ANCHOR, anchor_suffix, date_col
-from config import CLINICAL_NOTES_PATH, FEATURE_PATH, SURV_PATH
+from config import CLINICAL_NOTES_PATH, COHORT_PATH, FEATURE_PATH, require_own_inputs
 from pipelines.preprocessing import profile_sources as ps
 from shared.published_scores import (
     CATALOG_SCORE_IDS, ECOG_FREE_OF, PublishedScore, RiskGroup, default_catalog, group_expr,
@@ -214,7 +214,7 @@ def _empty_mentions(id_schema: pl.Schema | dict) -> pl.DataFrame:
 def load_anchor_cohort(anchor: str) -> pl.DataFrame:
     """DFCI_MRN (Int64) and `_anchor_date` (Date) for every cohort patient."""
     anchor_col = date_col(anchor)
-    cohort = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"), columns=["DFCI_MRN", anchor_col])
+    cohort = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"), columns=["DFCI_MRN", anchor_col])
     anchor_date = pl.col(anchor_col)
     if cohort.schema[anchor_col] == pl.String:
         anchor_date = anchor_date.str.to_datetime(strict=False)
@@ -450,6 +450,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.lookback_days < 0:
         parser.error("--lookback-days must be >= 0")
+    require_own_inputs("extract_note_scores", FEATURE_PATH)
 
     cohorts = {anchor: load_anchor_cohort(anchor) for anchor in args.anchor}
     patients = pl.concat([df.select("DFCI_MRN") for df in cohorts.values()]).unique()

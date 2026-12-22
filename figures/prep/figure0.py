@@ -9,7 +9,7 @@ All modalities are sourced from the raw feature files under
 clinical_and_genomic_features/ (FEATURE_PATH) — the same files
 generate_all_non_text_covariates.py writes — rather than any downstream,
 event-specific held-out risk-score files:
-- cohort denominator: SURV_PATH/cohort_df.parquet
+- cohort denominator: COHORT_PATH/cohort_df.parquet
 - cancer type:        cancer_type_df.csv.gz
 - stage:              cancer_stage_df.csv.gz (raw CANCER_STAGE column)
 - treatment:          categorical_treatment_data_by_line.csv.gz
@@ -32,7 +32,7 @@ import os
 
 import polars as pl
 
-from config import FEATURE_PATH, SURV_PATH
+from config import FEATURE_PATH, COHORT_PATH
 from figures.io import save_figure_data
 from pipelines.preprocessing.data_availability import (
     MODALITY_ORDER,
@@ -57,7 +57,7 @@ _MODALITY_LABELS = {
 def _data_availability() -> tuple[pl.DataFrame, pl.DataFrame]:
     # Start before cancer-type restriction so cancer-type availability is an
     # explicit eligibility step rather than an invisible denominator choice.
-    cohort_df = pl.read_parquet(os.path.join(SURV_PATH, "cohort_df.parquet"),
+    cohort_df = pl.read_parquet(os.path.join(COHORT_PATH, "cohort_df.parquet"),
                                 columns=["DFCI_MRN"])
     cohort_mrns = set(cohort_df["DFCI_MRN"])
     n_total = len(cohort_mrns)

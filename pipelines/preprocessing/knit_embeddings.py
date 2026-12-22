@@ -13,7 +13,7 @@ import polars as pl
 import zstandard as zstd
 from tqdm.auto import tqdm
 
-from config import DATA_PATH as _DATA_PATH_STR, SURV_PATH
+from config import DATA_PATH as _DATA_PATH_STR, COHORT_PATH
 
 # Paths and constants
 # This step typically runs back on the main cluster after batch embeddings have
@@ -26,7 +26,7 @@ PROC_PATH = Path(os.environ.get("PROC_PATH", str(BATCHED_DATA_PATH / "processed_
 COHORT_FILE = Path(
     os.environ.get(
         "COHORT_FILE",
-        str(Path(SURV_PATH) / "cohort_df.parquet"),
+        str(Path(COHORT_PATH) / "cohort_df.parquet"),
     )
 )
 

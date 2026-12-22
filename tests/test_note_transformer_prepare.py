@@ -409,7 +409,8 @@ def test_embedding_writer_rejects_invalid_chunk_rows_before_touching_output(tmp_
 
 def test_cli_runs_as_a_module_with_ctep_data_path(tmp_path):
     info = build_store(tmp_path / "data")
-    env = {**os.environ, "V2_DATA_PATH": str(tmp_path / "data") + "/"}
+    root = str(tmp_path / "data") + "/"
+    env = {**os.environ, "V2_DATA_PATH": root, "V2_INPUT_DATA_PATH": root}
     inputs = tmp_path / "cli_inputs"
     cmd = [sys.executable, "-m", "pipelines.note_transformer.prepare_os_inputs", "--inputs-dir", str(inputs)]
     done = subprocess.run(cmd, cwd=REPO_ROOT, env=env, capture_output=True, text=True)
