@@ -101,15 +101,16 @@ python run_pipeline.py --list                       # every stage and its comman
 python run_pipeline.py datasets manifests
 python run_pipeline.py cox                          # submits the two Cox arrays; wait for them
 python run_pipeline.py cox_sequencing_extras trajectories
-python run_pipeline.py transformer_prepare          # submit, wait
+python run_pipeline.py transformer_prepare          # local; needs ~96 GB for the note store
 python run_pipeline.py transformer_train            # submit, wait; re-run until nothing is left
-python run_pipeline.py transformer_analysis         # submit, wait
+python run_pipeline.py transformer_analysis         # local
 python run_pipeline.py figure_data figures
 ```
 
 [run_pipeline.ipynb](run_pipeline.ipynb) runs the same non-Slurm stages one cell at a time, from a
 `clinical_notes_project` kernel started inside an interactive allocation. It checks the reused inputs first,
-says where each Slurm stage is submitted from a terminal, and checks that the Slurm results are
+says where each Slurm stage is submitted from a terminal (those commands only submit jobs; every
+Python step before them runs in the notebook), and checks that the Slurm results are
 complete before it builds the figure data. Stage output is also logged under
 `<data>/logs/notebook/`. Clear the cell outputs before sharing the file.
 
@@ -121,11 +122,11 @@ complete before it builds the figure data. Stage output is also logged under
 | `published_scores` | Optional. Published prognostic scores and note-documented performance status (Figure 2e). |
 | `embeddings` | Optional. Tokenise, embed (GPU) and knit the notes instead of reusing the legacy embeddings. |
 | `datasets` | Checks the reused inputs; data-availability report; endpoint tables and pooled-embedding frames for both time zeros, with the at-risk rule. |
-| `manifests` | `slurm/slurm_manifests/full_cohort_tasks.tsv` (treatment), `feature_comp_tasks.tsv` (sequencing) and `full_cohort_endpoints.tsv` (every eligible endpoint, used to plan the transformer sweep). |
+| `manifests` | `slurm/slurm_manifests/full_cohort_tasks.tsv` (treatment), `feature_comp_tasks.tsv` (sequencing), `full_cohort_endpoints.tsv` (every eligible endpoint) and `note_transformer_tasks.tsv` (the transformer sweep's endpoints, from that list). |
 | `cox` | `slurm/launch_full_cohort.sh` and `slurm/launch_feature_comp.sh`. Finished endpoints are skipped, so resubmitting resumes. |
 | `cox_sequencing_extras` | Sequencing-anchored text/base models for overall survival and VTE (within-cancer overall-survival supplement, published-score and Khorana analyses). |
 | `trajectories` | Landmark mortality-risk trajectories, months 0–60 (Figure 4). Checkpointed per landmark. |
-| `transformer_prepare` / `_train` / `_analysis` | Note-transformer inputs, GPU sweep, then the comparison and attention tables. See [pipelines/note_transformer/README.md](pipelines/note_transformer/README.md). |
+| `transformer_prepare` / `_train` / `_analysis` | Note-transformer inputs (local), the GPU training array (Slurm), then the comparison and attention tables (local). The local steps use the `clinical_notes_gpu` Python (`V2_GPU_PYTHON`) for torch but no GPU. See [pipelines/note_transformer/README.md](pipelines/note_transformer/README.md). |
 | `figure_data` | `figures/prep/*.py` → CSVs in `<data>/figure_data/`. `--only figure5 within_cancer` runs a subset. |
 | `figures` | Figure 1 schematic, then `R/render_all_figures.sh` → `<figures>/manuscript_figures/{png,pdf,captions}/`. One-time: `Rscript R/install_packages.R`. |
 

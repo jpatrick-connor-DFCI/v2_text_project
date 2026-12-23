@@ -8,8 +8,11 @@
 
 Every step is an ordinary command (``python -m <module>``, ``Rscript`` or a Slurm launcher), run
 from the repo root with ``PYTHONPATH`` set, so each can also be run by hand. A stage stops at its
-first failing step. Slurm stages only *submit* jobs: wait for the queue to drain (and re-run the
-launcher, which skips finished endpoints) before starting the next stage.
+first failing step. Only model training goes through Slurm (the pooled Cox arrays and the
+note-transformer GPU array); those stages only *submit* jobs: wait for the queue to drain (and
+re-run the launcher, which skips finished endpoints) before starting the next stage. The
+note-transformer preparation and analysis run locally with the ``clinical_notes_gpu`` Python
+(``V2_GPU_PYTHON``), which has torch; they need no GPU.
 
 Outputs go to ``config.DATA_PATH`` and ``config.FIGURE_ROOT``. The cohort, diagnosis codes,
 phecode lookups, covariates, published-score tables and note embeddings are read from the
@@ -30,8 +33,17 @@ REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 ANCHOR_LIST = ("treatment", "sequencing")
 
 
+GPU_PYTHON = os.environ.get("V2_GPU_PYTHON",
+                            "/data/gusev/USERS/jpconnor/conda/envs/clinical_notes_gpu/bin/python")
+
+
 def py(module: str, *args: str) -> list[str]:
     return [sys.executable, "-m", module, *args]
+
+
+def gpu_py(module: str, *args: str) -> list[str]:
+    """A module run with the GPU environment's Python (torch), on whatever node this is."""
+    return [GPU_PYTHON, "-m", module, *args]
 
 
 @dataclass
@@ -78,8 +90,10 @@ STAGES: list[Stage] = [
         py("pipelines.preprocessing.report_data_availability"),
         *[py("pipelines.preprocessing.generate_embedding_prediction_datasets", "--anchor", a) for a in ANCHOR_LIST],
     ]),
-    Stage("manifests", "Slurm task lists for the Cox arrays",
-          [py("pipelines.training.build_slurm_manifests", "--skip-completed")]),
+    Stage("manifests", "Slurm task lists for the Cox arrays and the note-transformer endpoint list", [
+        py("pipelines.training.build_slurm_manifests", "--skip-completed"),
+        py("pipelines.note_transformer.full_cohort_plan", "manifest"),
+    ]),
     Stage("cox", "SUBMIT the pooled Cox arrays: text/base (treatment) and the six modalities (sequencing)", [
         ["bash", "slurm/launch_full_cohort.sh"],
         ["bash", "slurm/launch_feature_comp.sh"],
@@ -93,14 +107,16 @@ STAGES: list[Stage] = [
           ]),
     Stage("trajectories", "landmark mortality-risk trajectories, months 0-60 (Figure 4)",
           [py("pipelines.trajectories.generate_mortality_trajectories")]),
-    Stage("transformer_prepare", "SUBMIT note-transformer inputs (shared note store + one bundle per endpoint)", [
-        py("pipelines.note_transformer.full_cohort_plan", "manifest"),
-        ["bash", "slurm/launch_note_transformer_prepare.sh"],
-    ], kind="slurm"),
+    Stage("transformer_prepare", "note-transformer inputs: the shared note store, then one bundle per endpoint",
+          [gpu_py("pipelines.note_transformer.prepare_all", "--anchor", "treatment")]),
     Stage("transformer_train", "SUBMIT the note-transformer GPU array (search + held-out test per endpoint)",
           [["bash", "slurm/launch_note_transformer_array.sh"]], kind="slurm"),
-    Stage("transformer_analysis", "SUBMIT transformer-vs-pooled tables and attention/occlusion tables (Figure 5)",
-          [["bash", "slurm/launch_note_transformer_analysis.sh"]], kind="slurm"),
+    Stage("transformer_analysis", "transformer-vs-pooled tables and attention/occlusion tables (Figure 5)", [
+        gpu_py("pipelines.note_transformer.compare_pooled", "--anchor", "treatment", "--tag", "full_cohort",
+               "--n-boot", "500"),
+        gpu_py("pipelines.note_transformer.analyze_attention", "--anchor", "treatment", "--tag", "full_cohort",
+               "--device", "auto", "--n-patients", "300"),
+    ]),
     _figure_data_stage(),
     Stage("figures", "Figure 1 schematic, then every R figure (PNG + PDF) -> <figures>/manuscript_figures/", [
         [sys.executable, "figures/render_workflow.py"],

@@ -16,7 +16,7 @@ def test_every_step_targets_an_existing_module_or_script():
     for stage in rp.STAGES:
         assert stage.steps, stage.name
         for cmd in stage.steps:
-            if cmd[0] == sys.executable and cmd[1] == "-m":
+            if cmd[0] in (sys.executable, rp.GPU_PYTHON) and cmd[1] == "-m":
                 target = REPO_ROOT / (cmd[2].replace(".", "/") + ".py")
                 assert target.is_file(), f"{stage.name}: {cmd[2]}"
                 assert 'if __name__ == "__main__"' in target.read_text(), f"{cmd[2]} has no entry point"
@@ -70,3 +70,17 @@ def test_a_range_cannot_run_past_a_slurm_submission():
         rp.main(["figure_data", "--only", "not_a_module", "--dry-run"])
     with pytest.raises(SystemExit):
         rp.main(["no_such_stage"])
+
+
+def test_slurm_stages_only_launch_slurm_scripts():
+    """Only training goes through Slurm, and those stages only submit jobs: every Python step,
+    including the note-transformer preparation and analysis, runs in a local (notebook) stage."""
+    assert {s.name for s in rp.STAGES if s.kind == "slurm"} == {"cox", "transformer_train"}
+    for name in ("transformer_prepare", "transformer_analysis"):
+        stage = next(s for s in rp.STAGES if s.name == name)
+        assert stage.kind == "local" and all(step[0] == rp.GPU_PYTHON for step in stage.steps)
+    for stage in rp.STAGES:
+        if stage.kind == "slurm":
+            assert all(step[0] == "bash" and step[1].startswith("slurm/launch_") for step in stage.steps), stage.name
+    manifests = next(s for s in rp.STAGES if s.name == "manifests")
+    assert any("pipelines.note_transformer.full_cohort_plan" in step and "manifest" in step for step in manifests.steps)

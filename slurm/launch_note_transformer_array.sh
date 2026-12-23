@@ -1,7 +1,8 @@
 #!/bin/bash
 # Phase B of the full-cohort note-transformer sweep: GPU training + held-out test.
 #
-# Run after phase A (slurm/launch_note_transformer_prepare.sh). This launcher:
+# Run after the inputs are prepared (the transformer_prepare stage, run("transformer_prepare") in
+# run_pipeline.ipynb). This launcher:
 #   1. rebuilds the bins file from the prepared bundles (cost-balanced array tasks, each sized to
 #      fit the 8 h GPU wall; see pipelines/note_transformer/full_cohort_plan.py), and
 #   2. submits one GPU array, at most MAX_CONCURRENT tasks running at once.

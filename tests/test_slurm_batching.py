@@ -12,7 +12,6 @@ SLURM = Path(__file__).resolve().parents[1] / "slurm"
 @pytest.mark.parametrize("launcher,worker,mode,default", [
     ("full_cohort", "cox", "full_cohort", 20),
     ("feature_comp", "cox", "feature_comp", 10),
-    ("note_transformer_prepare", "note_transformer_prepare", "events", 50),
 ])
 @pytest.mark.parametrize("override", [None, 7])
 def test_cpu_batches_cover_every_event_once(tmp_path, launcher, worker, mode, default, override):

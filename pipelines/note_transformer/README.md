@@ -136,15 +136,22 @@ collide with the overall-survival outputs under `note_transformer/`.
 
 This runs in the same shape as the Cox full-cohort array (`launch_full_cohort.sh`). The endpoint manifest is
 `slurm/slurm_manifests/note_transformer_tasks.tsv`: death_met death plus 7 mets, and 473 ICD-3 codes, for 481 endpoints.
-It is derived from `full_cohort_endpoints.tsv` by `python -m pipelines.note_transformer.full_cohort_plan manifest`.
+It is derived from `full_cohort_endpoints.tsv` by the `manifests` stage (`run("manifests")` in `run_pipeline.ipynb`).
 The derivation drops `death_met:vte`, and from the ICD-3 rows it drops `death`, `vte` and `IMO`
 (`--include-non-codes` keeps them). Treatment anchor, Cox text cohort and Cox test split.
 
+Only training runs as a Slurm job. Preparation and analysis run locally (the `transformer_prepare`
+and `transformer_analysis` cells of `run_pipeline.ipynb`) with the `clinical_notes_gpu` Python, which
+has torch; neither needs a GPU, but the note-store build wants about 96 GB of memory.
+
 ```bash
-bash slurm/launch_note_transformer_prepare.sh        # phase A, CPU: note store, then 50 endpoints per task
+# phase A, local: note store, then every endpoint's bundle (one process per scheme; resumes)
+$V2_GPU_PYTHON -m pipelines.note_transformer.prepare_all --anchor treatment
 DRY_RUN=1 bash slurm/launch_note_transformer_array.sh  # print bins and GPU-hour estimate
 bash slurm/launch_note_transformer_array.sh          # phase B, GPU array; re-run until nothing is left
-bash slurm/launch_note_transformer_analysis.sh       # phase C: comparison + attention tables (Figure 5)
+# phase C, local: comparison + attention tables (Figure 5)
+$V2_GPU_PYTHON -m pipelines.note_transformer.compare_pooled --anchor treatment --tag full_cohort --n-boot 500
+$V2_GPU_PYTHON -m pipelines.note_transformer.analyze_attention --anchor treatment --tag full_cohort --device auto
 python -m figures.prep.figure5                       # panel tables -> figure_data/fig5_*.csv
 R/render_all_figures.sh plot_figure_5.R              # Figure 5
 ```
@@ -155,7 +162,7 @@ R/render_all_figures.sh plot_figure_5.R              # Figure 5
   `inputs_store/` bundle holds only outcomes, splits, patients and the manifest, and records the store's digests.
   New stores index fractional timestamps and embedding rows by patient. Version 1 stores remain
   readable via the metadata scan. To build the index, rebuild the store and prepare its bundles
-  together with `OVERWRITE=1 bash slurm/launch_note_transformer_prepare.sh`. Without the store,
+  together with `prepare_all --overwrite`. Without the store,
   481 copies of the ~21 GB note array would be needed.
 - **Multi-event prepare.** `--events a,b,c` prepares several endpoints of one scheme in one process. The
   prediction df is loaded once. A failed event is reported, the rest continue, and the exit code is 1.
