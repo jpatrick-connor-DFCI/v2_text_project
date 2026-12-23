@@ -15,6 +15,10 @@ cohort and no other. Everyone else has the event at their first post-anchor reco
 follow-up, or is censored at death/last contact. `<scheme>_at_risk_summary.csv` records, per
 endpoint, how many patients were excluded, how many remained at risk and how many had the
 event. Endpoints need at least 100 incident events to be kept.
+
+Metastasis endpoints are stricter. A metastasis at *any* site on or before the anchor removes
+the patient from every metastasis endpoint (they stay in overall survival), and patients with a
+primary brain cancer (`CANCER_TYPE_BRAIN`) are removed from brain metastasis (`brainM`).
 """
 
 import argparse
@@ -28,11 +32,13 @@ from shared.embedding_store import mapped_embeddings
 from tqdm import tqdm
 
 from anchors import DEFAULT_ANCHOR, anchor_suffix, date_col, ensure_anchor, note_time_col
-from config import CODE_PATH, COHORT_PATH, NOTES_PATH, PROCESSED_DATA_PATH, SURV_PATH
+from config import CODE_PATH, COHORT_PATH, FEATURE_PATH, NOTES_PATH, PROCESSED_DATA_PATH, SURV_PATH
 from shared.icd10 import normalize_icd10_undotted, to_icd10_level_3, to_icd10_level_4
 from shared.vte import ACUTE, classify_vte_icd, is_vte_phecode
 from survival import generate_survival_embedding_df, map_incident_time_to_event
-from shared.polars_utils import filter_finite_rows
+from shared.feature_tables import read_features
+from shared.polars_utils import filter_finite_rows, finite_or_zero
+from schemes import feature_file
 
 # Shared columns/config
 BASE_INPUT_COLS = [
@@ -59,6 +65,8 @@ CORE_EVENT_COLS = ['death', 'tt_death']
 VTE_EVENTS = ['vte', 'vte_phecode']
 NOTE_TYPES = ['Clinician', 'Imaging', 'Pathology']
 MET_SITES = ['brain', 'bone', 'adrenal', 'liver', 'lung', 'node', 'peritoneal']
+BRAIN_MET_EVENT = 'brainM'
+BRAIN_PRIMARY_COL = 'CANCER_TYPE_BRAIN'
 
 
 # Promoted to shared/icd10.py so pipelines.preprocessing.generate_all_non_text_covariates
@@ -335,7 +343,46 @@ def _write_at_risk_summary(summary: pl.DataFrame, kept_events: list[str], filena
               f"occurrence -> {filename}")
 
 
-def _add_metastatic_events(cohort_df: pl.DataFrame, anchor: str = DEFAULT_ANCHOR) -> tuple[pl.DataFrame, list[str], pl.DataFrame]:
+def _primary_brain_mrns(anchor: str = DEFAULT_ANCHOR) -> set:
+    """Patients with a primary brain cancer, by the same rule the Cox fits use
+    (`slurm_array_utils.event_mask`: a non-zero, finite `CANCER_TYPE_BRAIN`)."""
+    path = os.path.join(FEATURE_PATH, feature_file('cancer_type_df.csv.gz', anchor))
+    types = read_features(path)
+    if BRAIN_PRIMARY_COL not in types.columns:
+        print(f"  Warning: {BRAIN_PRIMARY_COL} not in {path}; no primary brain cancers removed from {BRAIN_MET_EVENT}")
+        return set()
+    return set(types.filter(finite_or_zero(BRAIN_PRIMARY_COL) != 0)['DFCI_MRN'].to_list())
+
+
+def _apply_met_exclusions(
+    cohort_df: pl.DataFrame, met_events: list[str], prior_met_mrns: set, primary_brain_mrns: set,
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Null every metastasis endpoint for patients with any pre-anchor metastasis, and
+    `brainM` for patients with a primary brain cancer. Returns the frame and the at-risk
+    summary of the metastasis endpoints after both exclusions."""
+    prior = pl.col('DFCI_MRN').is_in(list(prior_met_mrns))
+    brain = pl.col('DFCI_MRN').is_in(list(primary_brain_mrns))
+    columns = []
+    for event in met_events:
+        drop = (prior | brain) if event == BRAIN_MET_EVENT else prior
+        columns += [pl.when(drop).then(None).otherwise(pl.col(c)).alias(c) for c in (event, f'tt_{event}')]
+    cohort_df = cohort_df.with_columns(columns)
+    ids = cohort_df['DFCI_MRN']
+    n_prior = int(ids.is_in(list(prior_met_mrns)).sum())
+    n_brain = int((ids.is_in(list(primary_brain_mrns)) & ~ids.is_in(list(prior_met_mrns))).sum())
+    rows = [{
+        'event': event, 'n_cohort': cohort_df.height, 'n_excluded_prior': n_prior,
+        'n_excluded_primary_brain': n_brain if event == BRAIN_MET_EVENT else 0,
+        'n_at_risk': int(cohort_df[event].is_not_null().sum()),
+        'n_events': int((cohort_df[event] == 1).sum()),
+    } for event in met_events]
+    schema = {'event': pl.Utf8, **{c: pl.Int64 for c in
+              ('n_cohort', 'n_excluded_prior', 'n_excluded_primary_brain', 'n_at_risk', 'n_events')}}
+    return cohort_df, pl.DataFrame(rows, schema=schema)
+
+
+def _add_metastatic_events(cohort_df: pl.DataFrame, anchor: str = DEFAULT_ANCHOR,
+                           primary_brain_mrns: set | None = None) -> tuple[pl.DataFrame, list[str], pl.DataFrame]:
     dfs_to_concat = [
         pl.read_csv(
             os.path.join(PROCESSED_DATA_PATH, f'clinical_to_{site}_met.csv'),
@@ -361,13 +408,20 @@ def _add_metastatic_events(cohort_df: pl.DataFrame, anchor: str = DEFAULT_ANCHOR
         (pl.col('MET_DATE') - pl.col(anchor_date_col)).dt.total_days().alias('TIME_TO_MET')
     )
     met_date_df = met_date_df.drop_nulls(subset=['TIME_TO_MET'])
-    # Pre-anchor records are kept: a patient with a metastasis at this site on or before the
-    # anchor is not at risk of developing one, and `map_incident_time_to_event` drops them
-    # from that site's endpoint.
+    # Pre-anchor records are kept: a patient with a metastasis on or before the anchor, at any
+    # site, is not at risk of a first metastasis and is removed from every site's endpoint.
 
     met_events_added = sorted(met_date_df["MET_LOCATION"].drop_nulls().unique().to_list())
-    cohort_df, summary_df = _map_events_to_columns(
+    cohort_df, _ = _map_events_to_columns(
         cohort_df, met_date_df, met_events_added, "MET_LOCATION", "TIME_TO_MET", "Metastatic events")
+    prior_met_mrns = set(met_date_df.filter(pl.col('TIME_TO_MET') <= 0)['DFCI_MRN'].to_list())
+    if primary_brain_mrns is None:
+        primary_brain_mrns = _primary_brain_mrns(anchor)
+    cohort_df, summary_df = _apply_met_exclusions(cohort_df, met_events_added, prior_met_mrns, primary_brain_mrns)
+    n_prior = summary_df['n_excluded_prior'].max() or 0
+    n_brain = summary_df['n_excluded_primary_brain'].max() or 0
+    print(f"  Metastasis endpoints: {n_prior} patients with a pre-anchor metastasis excluded from all sites; "
+          f"{n_brain} primary brain cancers excluded from {BRAIN_MET_EVENT}")
     return cohort_df, met_events_added, summary_df
 
 

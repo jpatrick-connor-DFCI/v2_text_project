@@ -79,10 +79,13 @@ latest that has results. Sequencing-anchored files carry a
 
 **3. Each endpoint's at-risk population excludes patients who already had the event.** In
 [generate_embedding_prediction_datasets.py](pipelines/preprocessing/generate_embedding_prediction_datasets.py)
-a patient with a record of the endpoint on or before time zero (a diagnosis code, a phecode, or a
-metastasis at that site) has a null time and event for that endpoint only, which removes them from
-that endpoint's models and metrics. `<scheme>_at_risk_summary[__sequencing].csv` in the survival data
-directory lists, per endpoint, how many patients were excluded, remained at risk and had the event.
+a patient with a record of the endpoint on or before time zero (a diagnosis code or a phecode) has a
+null time and event for that endpoint only, which removes them from that endpoint's models and
+metrics. Metastasis endpoints are stricter: a metastasis at any site on or before time zero removes
+the patient from every metastasis endpoint (not from overall survival), and patients with a primary
+brain cancer are removed from brain metastasis. `<scheme>_at_risk_summary[__sequencing].csv` in the
+survival data directory lists, per endpoint, how many patients were excluded, remained at risk and
+had the event.
 v1 instead ignored pre-baseline records and counted the first later one as incident.
 
 **4. Figure 5** is built from the note transformer (below). The ICI biomarker figure, the semantic
@@ -218,6 +221,7 @@ to each compiled figure) and [figures/figure_captions.md](figures/figure_caption
 ```
 config.py, anchors.py, schemes.py   paths, time zeros, endpoint schemes and result routing
 run_pipeline.py, run_pipeline.ipynb staged driver; notebook for its non-Slurm stages
+cox_os_testing.ipynb                checks of the Cox engine on overall survival (writes to cox_testing/)
 pipelines/preprocessing/            cohort, covariates, embeddings, endpoint datasets
 pipelines/training/                 Cox runners, shared output contract, Slurm manifests
 pipelines/trajectories/             landmark mortality trajectories
