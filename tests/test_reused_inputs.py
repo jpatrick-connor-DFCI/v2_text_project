@@ -112,3 +112,22 @@ def test_only_the_30_day_lab_window_is_read_or_built():
     assert {task[1] for task in khorana_vte._tasks(0)} == {30}
     stage = next(stage for stage in run_pipeline.STAGES if stage.name == "published_scores")
     assert not [command for command in stage.steps if "--lab-window-days" in command]
+
+
+def test_data_availability_report_creates_the_v2_folder(tmp_path, monkeypatch):
+    from pipelines.preprocessing import report_data_availability as report
+
+    cohort = tmp_path / "v1" / "time-to-event_analysis"
+    cohort.mkdir(parents=True)
+    pl.DataFrame({"DFCI_MRN": [1, 2]}).write_parquet(cohort / "cohort_df.parquet")
+    surv = tmp_path / "v2" / "time-to-event_analysis"
+    monkeypatch.setattr(report, "COHORT_PATH", str(cohort))
+    monkeypatch.setattr(report, "FEATURE_PATH", str(tmp_path / "v1" / "features"))
+    monkeypatch.setattr(report, "SURV_PATH", str(surv))
+    monkeypatch.setattr(report, "modality_mrn_sets", lambda mrns: {})
+    monkeypatch.setattr(report, "MODALITY_ORDER", [])
+    monkeypatch.setattr(report, "availability_matrix", lambda mrns, sets: pl.DataFrame({"DFCI_MRN": sorted(mrns)}))
+    monkeypatch.setattr(report, "combination_counts", lambda matrix: pl.DataFrame({"n": [2]}))
+    monkeypatch.setattr(report, "pairwise_overlap", lambda sets: pl.DataFrame({"n": [0]}))
+    report.main()
+    assert (surv / "data_availability_marginals.csv").exists()

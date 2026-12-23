@@ -59,6 +59,7 @@ def main() -> None:
     combinations_df = combination_counts(matrix)
     pairwise_df = pairwise_overlap(modality_sets)
 
+    os.makedirs(SURV_PATH, exist_ok=True)   # nothing else creates the v2 folder when inputs are reused
     marginals_fp = os.path.join(SURV_PATH, "data_availability_marginals.csv")
     combinations_fp = os.path.join(SURV_PATH, "data_availability_combinations.csv")
     pairwise_fp = os.path.join(SURV_PATH, "data_availability_pairwise.csv")

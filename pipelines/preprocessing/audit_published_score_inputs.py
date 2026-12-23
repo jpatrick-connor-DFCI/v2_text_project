@@ -392,6 +392,7 @@ def main() -> None:
         required_cols=["score", "stratum", "n_eligible", "n_complete", "n_events", "feasible", "reason"],
     )
     out_path = os.path.join(FEATURE_PATH, f"published_scores_feasibility{anchor_suffix(anchor)}.csv.gz")
+    os.makedirs(FEATURE_PATH, exist_ok=True)
     feasibility.write_csv(out_path, compression="gzip")
     print(f"\n[wrote] {out_path} ({feasibility.height} rows)")
 

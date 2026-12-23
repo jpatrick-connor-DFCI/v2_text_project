@@ -497,6 +497,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     anchor = ensure_anchor(args.anchor)
+    os.makedirs(SURV_PATH, exist_ok=True)   # nothing else creates the v2 folder when inputs are reused
 
     # Shared input loading (once)
     base_cohort_df, split_ehr_icd_subset, embeddings_data, notes_meta = _load_shared_inputs(anchor=anchor)
